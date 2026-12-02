@@ -15,4 +15,3 @@ Learning clone, commit and push.
 | W4 | W4_wordcount.py | 词频统计（Top3） | split、字典计数、sorted+lambda 排序 |
 
 当前进度：M2 W1 待办清单进行中
-commit changes
