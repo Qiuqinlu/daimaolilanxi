@@ -21,3 +21,7 @@ with open(FILE,"w",encoding="utf-8") as f:              #w是覆盖原文件 简
     f.write(t+"\n")                    #这里用for先递进一遍  每一条后面加换行，存成一行
 
 print("已保存,下次打开还在.")
+
+
+  #这里补充 with open是安全打开文件 并自动退出 文件不容易被破坏 如果是open的话 你还要用close跑 必须直接写 中间错了就报错 
+    还有r是只读不写   w是写入删除原来的 直接覆盖    append是添加到末尾    r+是可读可写
