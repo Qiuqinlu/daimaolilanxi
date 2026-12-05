@@ -1,5 +1,5 @@
-﻿# 30 Days Coding and AI Bootcamp
-Learning clone, commit and push.
+﻿#You must increase your salary
+Lu should be close to code
 # daimailianxi
 
 我的 Python 练习仓库。大专大一，零基础起步，目标 Python 就业。
@@ -15,4 +15,4 @@ Learning clone, commit and push.
 | W4 | W4_wordcount.py | 词频统计（Top3） | split、字典计数、sorted+lambda 排序 |
 | W5 | W5_todo.py | 待办清单（txt 读写） | os.path.exists、with open、r/w 模式、splitlines、编码 utf-8 |
 
-当前进度：M2 W1 待办清单进行中
+当前进度:"M2 W2 进行中"(w1已完成)
