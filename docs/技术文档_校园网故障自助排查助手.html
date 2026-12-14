@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>校园网故障自助排查助手 · 技术文档</title>
+<style>
+  @page { size: A4; margin: 20mm 18mm 18mm 18mm; }
+  * { box-sizing: border-box; }
+  body { font-family: "Microsoft YaHei", "SimSun", sans-serif; color: #1a1a1a; font-size: 10.5pt; line-height: 1.65; margin: 0; }
+  .cover { page-break-after: always; text-align: center; padding-top: 55mm; }
+  .cover h1 { font-size: 26pt; line-height: 1.4; margin: 0 0 12mm; color: #12324f; }
+  .cover .sub { font-size: 13pt; color: #444; margin-bottom: 30mm; }
+  .cover table { margin: 0 auto; border: none; font-size: 11pt; }
+  .cover td { border: none; padding: 3mm 6mm; text-align: left; }
+  .cover td.k { color: #666; text-align: right; }
+  h2 { font-size: 15pt; color: #12324f; border-bottom: 2px solid #12324f; padding-bottom: 2mm; margin-top: 9mm; page-break-after: avoid; }
+  h3 { font-size: 12pt; color: #1d4e75; margin-top: 6mm; page-break-after: avoid; }
+  p { text-align: justify; margin: 2mm 0; }
+  ul, ol { margin: 2mm 0 2mm 6mm; }
+  li { margin: 1mm 0; }
+  table.grid { border-collapse: collapse; width: 100%; margin: 3mm 0; font-size: 9.5pt; }
+  table.grid th, table.grid td { border: 1px solid #999; padding: 1.5mm 2.5mm; text-align: left; vertical-align: top; }
+  table.grid th { background: #eef3f7; color: #12324f; }
+  .quote { background: #f6f8fa; border-left: 3px solid #5a8bb5; padding: 2mm 4mm; margin: 2mm 0; color: #333; font-size: 10pt; }
+  pre { background: #f4f6f8; border: 1px solid #ddd; padding: 3mm 4mm; font-family: Consolas, "Courier New", monospace; font-size: 8.5pt; line-height: 1.45; white-space: pre-wrap; page-break-inside: avoid; overflow-wrap: break-word; }
+  .flow { text-align: center; margin: 5mm 0; font-size: 10pt; }
+  .flow .box { display: inline-block; border: 1.5px solid #1d4e75; background: #eef3f7; color: #12324f; padding: 2.5mm 3.5mm; margin: 0 2px; border-radius: 2mm; }
+  .flow .ar { color: #1d4e75; font-weight: bold; }
+  .note { color: #8a3b12; font-size: 9pt; }
+  .pb { page-break-before: always; }
+  .cap { font-size: 9pt; color: #666; text-align: center; margin: 1mm 0 4mm; }
+</style>
+</head>
+<body>
+
+<!-- ============ 封面 ============ -->
+<div class="cover">
+  <h1>校园网故障自助排查助手</h1>
+  <div class="sub">技术文档</div>
+  <table>
+    <tr><td class="k">参赛赛道</td><td>AI WEB 网页开发挑战赛（AI 应用方向）</td></tr>
+    <tr><td class="k">作者</td><td>Qiuqinlu（GitHub 账号）</td></tr>
+    <tr><td class="k">单位</td><td>江西现代职业技术学院 · 信息工程学院 · 计算机网络技术专业</td></tr>
+    <tr><td class="k">完成时间</td><td>2026 年 12 月</td></tr>
+    <tr><td class="k">源码仓库</td><td>github.com/Qiuqinlu/daimaolilanxi</td></tr>
+  </table>
+</div>
+
+<!-- ============ 摘要 + 目录 ============ -->
+<h2>摘要</h2>
+<p>校园网故障是高校新生最高频的日常网络问题之一。传统解决路径依赖询问同学、拨打运营商客服或线下找管理员，耗时长且高度依赖他人。本作品「校园网故障自助排查助手」面向江西现代职业技术学院信息工程学院新生，将本校校园网常见故障整理为结构化知识库，通过关键词检索（RAG 检索增强生成的入门形态）从知识库中筛出最相关的条目，交给大模型生成 3–6 步编号排查步骤，并以 Streamlit 网页界面呈现。作品的核心特点是：回答只依据本校资料、不编造；先判断故障发生在五层网络模型的哪一层，再给步骤；并展示本次检索到的原始资料，使 AI 的回答可追溯、可核查。经两名同专业大一同学试用，作品在"看懂"和"会用"上通过，同时在"依赖网络才能使用"上存在明确局限，本文如实记录并给出改进方向。</p>
+
+<h2>目录</h2>
+<ol>
+  <li>作品概述</li>
+  <li>需求分析</li>
+  <li>相关技术基础</li>
+  <li>系统设计</li>
+  <li>核心实现</li>
+  <li>测试与评测</li>
+  <li>创新点与特色</li>
+  <li>总结与展望</li>
+  <li>附录：环境配置与目录结构</li>
+</ol>
+
+<!-- ============ 第一章 ============ -->
+<h2>一、作品概述</h2>
+<h3>1.1 一句话介绍</h3>
+<p>一个给大学新生用的工具：校园网出问题（连不上、网速慢、室友能上我上不了）时，不用找管理员、不用在群里问，照着它给的步骤自己一步步排查。</p>
+
+<h3>1.2 作品定位</h3>
+<p>作品不是通用聊天机器人，而是<strong>绑定本校网络环境的垂直排查工具</strong>。通用 AI 不了解本校校园网的认证方式、WiFi 命名规则、账号格式和分层结构，回答往往是"重启路由器""联系管理员"这类正确但无用的话。本作品把本校 12 条真实排障经验固化进知识库，让 AI 的回答有据可依。</p>
+
+<h3>1.3 完成的功能</h3>
+<table class="grid">
+  <tr><th>功能</th><th>实现方式</th><th>对应开发阶段</th></tr>
+  <tr><td>故障现象输入</td><td>Streamlit 文本框</td><td>D25</td></tr>
+  <tr><td>本校知识库检索</td><td>二元组（bigram）关键词命中计数，取最相关 3 条</td><td>D17 / D24</td></tr>
+  <tr><td>分层定位</td><td>提示词约束 AI 先判断故障属于五层模型的哪一层</td><td>D25</td></tr>
+  <tr><td>步骤生成</td><td>智谱 GLM-4-Flash API，输出 3–6 步编号步骤</td><td>D12 / D24</td></tr>
+  <tr><td>检索证据展示</td><td>Streamlit 折叠面板展示本次命中的原始 FAQ</td><td>D25</td></tr>
+  <tr><td>结果留存</td><td>问题、命中条目、回答写入 JSON 文件</td><td>D24</td></tr>
+</table>
+
+<!-- ============ 第二章 ============ -->
+<h2 class="pb">二、需求分析</h2>
+<h3>2.1 真实痛点验证</h3>
+<p>选题阶段（D22）找同专业大一同学"依"当面访谈，记录原话如下：</p>
+<div class="quote">Q1：校园网连不上时，你第一反应是什么？<br>原话：先问身边人，然后打电话问供应商客服，让好友上网查询，实在不行就自己线下去营业厅或找导员帮忙。</div>
+<div class="quote">Q2：你通常找谁解决？等多久？<br>原话：找同学，十分钟。</div>
+<div class="quote">Q3：如果有个工具直接告诉你该查哪一步，你会用吗？<br>原话：必须的，有工具何必自己浪费时间瞎琢磨。</div>
+<p>三步反应全部是"求人"，没有一步能自主排查；同时需求由被访者自己说出，判定为真痛点。据此确定作品主题。</p>
+
+<h3>2.2 功能需求</h3>
+<table class="grid">
+  <tr><th>编号</th><th>需求</th><th>优先级</th></tr>
+  <tr><td>F1</td><td>用户输入自然语言故障描述</td><td>高</td></tr>
+  <tr><td>F2</td><td>基于本校资料给出步骤，不用通用模板</td><td>高</td></tr>
+  <tr><td>F3</td><td>指出故障大致属于哪一层，帮助用户建立定位概念</td><td>中</td></tr>
+  <tr><td>F4</td><td>展示依据来源，便于核查</td><td>中</td></tr>
+  <tr><td>F5</td><td>网页界面，无需安装命令行环境</td><td>中</td></tr>
+</table>
+
+<h3>2.3 非功能需求</h3>
+<ul>
+  <li><strong>安全性</strong>：API Key 不得写入源码或提交到公开仓库，统一通过环境变量读取。</li>
+  <li><strong>可移植性</strong>：仓库 clone 到任意路径均可运行，不得依赖固定盘符的绝对路径。</li>
+  <li><strong>成本</strong>：使用永久免费模型 GLM-4-Flash，学生零成本运行。</li>
+  <li><strong>诚实性</strong>：知识库未覆盖的故障，回答"资料里没有，请联系网络管理员"，不允许 AI 编造。</li>
+</ul>
+
+<!-- ============ 第三章 ============ -->
+<h2>三、相关技术基础</h2>
+<h3>3.1 大语言模型 API</h3>
+<p>作品通过 HTTP POST 调用智谱 GLM-4-Flash 的 OpenAI 兼容接口。请求体包含 model 与 messages 两个字段；messages 分 system（系统提示词，放检索到的资料与输出约束）和 user（用户故障现象）两条。选择该模型的理由是：永久免费、响应稳定、对短步骤生成任务足够。</p>
+
+<h3>3.2 RAG（检索增强生成）</h3>
+<p>RAG 的核心思想是：不让模型凭记忆回答，而是先从外部资料中检索相关片段，把它们拼进提示词，再让模型基于这些片段作答。这样既保留了模型的语言组织能力，又把事实来源限定在可控资料内。本作品实现的是 RAG 的入门形态——检索器是零依赖的关键词计数器，没有使用向量数据库或 Embedding 模型，因此易于部署、无额外成本，适合作为教学与原型验证。</p>
+
+<h3>3.3 Streamlit</h3>
+<p>Streamlit 是 Python 的数据应用框架，用纯 Python 脚本即可生成网页界面，无需前端知识。作品用它实现输入框、按钮、加载提示、结果区与折叠面板。</p>
+
+<h3>3.4 OSI / 校园网五层模型</h3>
+<p>结合计算机网络专业课程，把本校校园网从用户设备到外网划分为五层：①终端（手机、电脑）②接入层（无线 AP、接入交换机）③认证层（认证服务器、DNS）④汇聚核心层（三层交换机）⑤出口层（路由器、防火墙）。不同层的故障现象不同，先定层再排查，可显著缩小范围。</p>
+
+<!-- ============ 第四章 ============ -->
+<h2 class="pb">四、系统设计</h2>
+<h3>4.1 总体架构</h3>
+<div class="flow">
+  <span class="box">用户输入故障</span><span class="ar">→</span>
+  <span class="box">知识库检索</span><span class="ar">→</span>
+  <span class="box">提示词拼装</span><span class="ar">→</span>
+  <span class="box">GLM-4-Flash</span><span class="ar">→</span>
+  <span class="box">网页输出</span>
+</div>
+<div class="cap">图 1　系统数据流</div>
+
+<h3>4.2 模块划分</h3>
+<table class="grid">
+  <tr><th>模块</th><th>职责</th><th>关键文件</th></tr>
+  <tr><td>知识库模块</td><td>按【问题】分段存储 12 条校园网 FAQ</td><td>data/校园网故障知识库.txt</td></tr>
+  <tr><td>检索模块</td><td>把问题切为二元组，统计每条 FAQ 命中数，取前 3</td><td>src/D24_retrieval.py</td></tr>
+  <tr><td>生成模块</td><td>拼装系统提示词，调用大模型 API</td><td>src/D24_retrieval.py、src/D25_app.py</td></tr>
+  <tr><td>界面模块</td><td>输入、输出、检索证据展示</td><td>src/D25_app.py</td></tr>
+  <tr><td>评测模块</td><td>多模型对比、提示词测试</td><td>src/D15、D19</td></tr>
+</table>
+
+<h3>4.3 五层定位规则</h3>
+<p>定位规则写进知识库的"校园网由什么组成"条目，由检索命中后供 AI 引用：</p>
+<table class="grid">
+  <tr><th>层级</th><th>典型现象</th></tr>
+  <tr><td>①终端</td><td>连不上 WiFi、拿不到 IP</td></tr>
+  <tr><td>②接入层</td><td>信号满格却上不了、频繁掉线</td></tr>
+  <tr><td>③认证层</td><td>认证页打不开、DNS 报错、欠费</td></tr>
+  <tr><td>④汇聚核心层</td><td>整栋楼异常</td></tr>
+  <tr><td>⑤出口层</td><td>全校断网或外网不通</td></tr>
+</table>
+
+<!-- ============ 第五章 ============ -->
+<h2>五、核心实现</h2>
+<h3>5.1 知识库结构</h3>
+<p>知识库为纯文本，每条 FAQ 以【问题】开头独立成段，问题下一行为答案。纯文本的好处是零依赖、易修改、可被 Git 追踪。当前共 12 条，涵盖认证页打不开、室友能上我上不了、显示已连接但上不了网、账号密码正确却登录失败、网速慢、频繁掉线、欠费查询、DNS 错误、路由器与校园网选择、何时找管理员、覆盖范围、网络组成与分层。</p>
+
+<h3>5.2 检索算法</h3>
+<p>检索采用中文二元组匹配：去掉标点后把字符串切成长度为 2 的片段，统计每条 FAQ 文本中各片段出现次数之和作为相关度，排序取前 3，若全部为 0 则回退到第一条兜底。核心代码如下（摘自 src/D24_retrieval.py）：</p>
+<pre>def bigrams(s):
+    s = re.sub(r"[^\u4e00-\u9fa5a-zA-Z0-9]", "", s)
+    return [s[i:i + 2] for i in range(len(s) - 1)]
+
+def retrieve(question, top_k=3):
+    grams = bigrams(question)
+    scored = []
+    for item in faq_list:
+        text = item["q"] + item["a"]
+        score = sum(text.count(g) for g in grams)
+        scored.append((score, item))
+    scored.sort(key=lambda x: -x[0])
+    picked = []
+    for s, item in scored[:top_k]:
+        if s &gt; 0:
+            picked.append({"q": item["q"], "a": item["a"], "_score": s})
+    return picked if picked else [dict(faq_list[0], _score=0)]</pre>
+<p>该算法不使用任何第三方库，时间复杂度与知识库规模线性相关，对 12 条级别的资料响应在毫秒内。局限是不理解语义，同义表述可能漏检，这也是后续可改进点。</p>
+
+<h3>5.3 提示词设计</h3>
+<p>系统提示词包含三层约束：角色（本校校园网排查助手）、事实边界（只能依据提供的资料，资料没有就如实回答）、输出格式（先分层定位，再 3–6 步编号步骤，每步一句话）。检索到的 FAQ 被包在明确 delimiter 之间：</p>
+<pre>【本次检索到的资料开始】
+{检索到的 FAQ}
+【检索资料结束】</pre>
+<p>这种写法让模型清楚区分"指令"与"资料"，减少越界发挥。</p>
+
+<h3>5.4 界面与可解释性</h3>
+<p>Web 界面用 st.text_input 接收故障，st.button 触发排查，st.spinner 显示等待状态，st.markdown 渲染编号步骤。关键设计是 st.expander 折叠面板"查看本次检索到的资料"——评委和用户都能看到 AI 依据的是哪几条资料，使回答可核查。这一设计直接回应了试用中"看不懂 AI 怎么想"的疑问。</p>
+
+<!-- ============ 第六章 ============ -->
+<h2 class="pb">六、测试与评测</h2>
+<h3>6.1 多模型对比（D19）</h3>
+<p>用同一故障输入"校园网连不上，室友能上我上不了的账号在线情况"对比两款模型，结果存于 output/D19_compare_result.json：</p>
+<table class="grid">
+  <tr><th>模型</th><th>回答特征</th><th>评价</th></tr>
+  <tr><td>glm-4-flash</td><td>5 步简洁列表：查网络状态、重启路由器、查网络设置、重启设备、咨询管理员</td><td>结构清晰、篇幅短，适合快速排查；但含"重启路由器"等通用项，未体现校园网认证特点</td></tr>
+  <tr><td>glm-4-air</td><td>约 800 字大白话，含"重启大法""连室友 WiFi 对比""忘记网络重连"等分步说明</td><td>更易读、场景更贴合；但篇幅过长，新生不易照做</td></tr>
+</table>
+<p>最终作品选用 glm-4-flash，并<strong>通过知识库检索与提示词约束弥补其通用性不足</strong>——这正是 RAG 的价值：模型负责表达，资料负责事实。</p>
+
+<h3>6.2 同学试用反馈（D27）</h3>
+<p>找两名同专业大一同学独立试用，记录原话：</p>
+<div class="quote"><strong>同学 A（小明）</strong>——输入"网络一卡一卡的怎么回事"<br>Q1 看懂了吗：「我看懂了，它是用来做网络排查的」<br>Q2 哪里没用：「看懂了，但我觉得这个太麻烦了，还是要同学帮忙上网访问，还不如直接在手机上问 AI 来的实在」<br>Q3 半夜会用吗：「这个要是不要网，我也许会打开」</div>
+<div class="quote"><strong>同学 B（小红）</strong>——输入"我的校园网跟同学的不太一样，明明办相同的校园网为什么他们的不会卡而我会"<br>Q1 看懂了吗：「我还不清楚它具体是干嘛用的，只知道是跟网络故障挂钩」<br>Q2 哪里没用：「看懂了，我认为还是挺好用的」<br>Q3 半夜会用吗：「会的」</div>
+
+<h3>6.3 由反馈得到的改进</h3>
+<ul>
+  <li>针对"看不懂它干嘛的"：界面标题下方补充副标题，明确"输入故障 → 给排查步骤"的定位。</li>
+  <li>针对"不如手机上问 AI"：增加分层定位与检索证据展示，突出"通用 AI 不懂本校网络"的差异化。</li>
+  <li>针对"要是不要网会打开"：认定为真实限制——作品本身依赖网络与 API，离线不可用，列为后续目标。</li>
+</ul>
+<p class="note">说明：以上改进方向基于试用原话归纳，均为可被代码或界面验证的项，未虚构使用数据。</p>
+
+<!-- ============ 第七章 ============ -->
+<h2>七、创新点与特色</h2>
+<h3>7.1 垂直化而非通用化</h3>
+<p>不做"什么都能聊"的助手，只做本校校园网排查。资料边界明确，回答质量比通用问答更稳定。</p>
+<h3>7.2 零依赖 RAG</h3>
+<p>用二元组计数实现检索，不引入向量库与 Embedding，评委可在无网络环境下读懂全部逻辑，适合教学场景与低算力部署。</p>
+<h3>7.3 专业课程与 AI 结合</h3>
+<p>把计算机网络课程的五层模型融入提示词，让 AI 先定层再排查，体现网络专业背景，而非单纯调用 API。</p>
+<h3>7.4 可解释性</h3>
+<p>"查看本次检索到的资料"折叠面板把 AI 的依据暴露给用户，回答错误时可追溯到具体条目，便于修正知识库。</p>
+
+<!-- ============ 第八章 ============ -->
+<h2>八、总结与展望</h2>
+<h3>8.1 已完成</h3>
+<p>30 天内完成了从环境搭建、命令行、Python 基础、API 调用、AI 编排到作品成型的完整链路；作品具备知识库、检索、大模型生成、网页界面与评测证据，代码已按阶段提交至公开仓库，提交历史完整。</p>
+<h3>8.2 现存不足（如实列出）</h3>
+<ol>
+  <li><strong>知识库规模小</strong>：12 条 FAQ 覆盖主要场景，但缺乏真实工单数据支撑。</li>
+  <li><strong>检索为关键词匹配</strong>：不理解语义，同义表述可能漏检，未使用向量检索。</li>
+  <li><strong>依赖网络与 API</strong>：离线场景不可用，恰是同学反馈中指出的痛点。</li>
+  <li><strong>单人完成</strong>：团队赛建议 2–3 人组队，目前为个人作品。</li>
+  <li><strong>未接入 Agent 与多模态</strong>：不含工具调用、图片识别等能力。</li>
+</ol>
+<h3>8.3 下一步</h3>
+<ul>
+  <li>扩录 5–8 分钟完整演示视频，覆盖痛点、演示、技术与局限。</li>
+  <li>向学校网络中心申请脱敏工单，扩充知识库并做效果评估。</li>
+  <li>探索引入 Embedding 检索，提升同义表述命中率。</li>
+  <li>按目标赛事要求组队并提交完整材料。</li>
+</ul>
+
+<!-- ============ 附录 ============ -->
+<h2 class="pb">九、附录：环境配置与目录结构</h2>
+<h3>9.1 环境配置</h3>
+<p>Python 3.10 及以上（开发用 3.14）；依赖 requests 与 streamlit，通过 pip install -r requirements.txt 安装；在操作系统中设置用户环境变量 ZHIPU_API_KEY，值为个人智谱 API Key，代码中不保存密钥。启动命令：streamlit run src/D25_app.py。</p>
+<h3>9.2 目录结构</h3>
+<pre>daimaolilanxi/
+├── src/         作品与各阶段脚本（D15/D18/D19/D23/D24/D25 等）
+├── data/        校园网故障知识库.txt、提示词模板
+├── docs/        作品展示、大赛调研
+├── screenshots/ 界面截图
+├── requirements.txt
+└── README.md    含环境配置说明</pre>
+<h3>9.3 提交材料清单对照</h3>
+<table class="grid">
+  <tr><th>材料</th><th>赛事要求</th><th>状态</th></tr>
+  <tr><td>代码仓库</td><td>Public + README + 环境说明 + 完整提交历史</td><td>已完成</td></tr>
+  <tr><td>演示视频</td><td>5–8 分钟 MP4，≥1080p</td><td>制作中</td></tr>
+  <tr><td>技术文档</td><td>PDF，≤30 页</td><td>本文即</td></tr>
+  <tr><td>组队</td><td>建议 2–3 人</td><td>拟组队，正在联系同学</td></tr>
+</table>
+
+</body>
+</html>
