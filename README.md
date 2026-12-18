@@ -73,6 +73,7 @@ Python · 智谱 GLM-4-Flash API · RAG（零依赖关键词检索）· Streamli
 | W3 | W3_contacts.py | 通讯录 | 列表装字典、增删改查 |
 | W4 | W4_wordcount.py | 词频统计（Top3） | split、字典计数、sorted+lambda 排序 |
 | W5 | W5_todo.py | 待办清单（txt 读写） | os.path.exists、with open、r/w 模式、splitlines、编码 utf-8 |
+| W6 |W6_account.py |csv记事本| csv读写/二维列表/newline
 | D8-D13 | 根目录同名脚本 | API 调用 / 批量提问 | requests、JSON、文件操作 |
 
 当前进度："M2 W2 进行中"(w1已完成)；AI 作品已完成，见上方。
